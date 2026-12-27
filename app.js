@@ -22,7 +22,7 @@ function rails() {
       el("h2", { textContent: s }, el("span", { textContent: list.length })),
       el("div", { className: "hang" }, ...list.map(i => {
         const b = el("button", {}, el("span", { className: "pic" }, el("img", { src: src(i.img), alt: "", loading: "lazy" })), el("span", { className: "label", textContent: i.name }));
-        b.onclick = () => detail(i); return b;
+        b.onclick = () => detail(i, b.querySelector("img")); return b;
       })));
   }));
 }
@@ -32,7 +32,15 @@ rails();
 /* One item */
 const DRESS = ["", "At home, gym", "Casual", "Smart casual", "Smart"], WARM = ["", "Light", "Medium", "Heavy"], cap = s => s[0].toUpperCase() + s.slice(1);
 let current;
-function detail(i) {
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+/* the piece you tapped grows into the sheet */
+function morph(from, to, change) {
+  if (!document.startViewTransition || calm.matches || !from) return change();
+  from.style.viewTransitionName = "piece";
+  const t = document.startViewTransition(() => { from.style.viewTransitionName = ""; to.style.viewTransitionName = "piece"; change(); });
+  t.finished.finally(() => { to.style.viewTransitionName = ""; });
+}
+function detail(i, from) {
   current = i; let side = "Front";
   const pic = () => { $("d-img").src = src(side === "Front" ? i.img : i.back); $("d-img").alt = `${i.name}, ${side.toLowerCase()}`; };
   $("d-name").textContent = i.name; $("d-note").textContent = i.note || ""; $("d-note").hidden = !i.note;
@@ -40,7 +48,7 @@ function detail(i) {
   pic();
   const facts = [["Colour", i.colour], ["Cut", cap(i.cut)], i.rise && ["Waist", cap(i.rise)], ["Weight", WARM[i.warm]], ["Good for", DRESS[i.dress]]].filter(Boolean);
   $("d-facts").replaceChildren(...facts.map(([a, b]) => el("div", {}, el("dt", { textContent: a }), el("dd", { textContent: b }))));
-  $("detail").showModal();
+  morph(from, $("d-img"), () => $("detail").showModal());
 }
 $("d-close").onclick = () => $("detail").close();
 $("detail").onclick = e => { if (e.target === $("detail")) $("detail").close(); };
@@ -67,7 +75,7 @@ function step(slot, by) {
 function drawLook(slot, by) {
   const order = ["layer", "top", "bottom"].filter(s => look[s]);
   $("look").replaceChildren(...order.map(s => {
-    const i = look[s], open = el("button", {}, el("img", { src: src(i.img), alt: i.name })); open.setAttribute("aria-label", `See ${i.name}`); open.onclick = () => detail(i);
+    const i = look[s], open = el("button", {}, el("img", { src: src(i.img), alt: i.name })); open.setAttribute("aria-label", `See ${i.name}`); open.onclick = () => detail(i, open.firstChild);
     const arrow = (d, t) => { const b = el("button", { textContent: d < 0 ? "‹" : "›" }); b.setAttribute("aria-label", `${t} ${s}`); b.onclick = () => step(s, d); if (s === slot && d === by) queueMicrotask(() => b.focus({ preventScroll: true })); return b; };
     const off = s === "layer" ? el("button", { className: "off", textContent: "Remove" }) : s === "top" && !look.layer ? el("button", { className: "off", textContent: "Add a layer" }) : null;
     if (off) off.onclick = () => { if (s === "layer") look = { ...look, layer: null }; else look = Stylist.suggest(items, { occasion, weather: "cool", keep: { top: look.top, bottom: look.bottom } }) || look; drawLook(); };

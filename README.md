@@ -1,4 +1,4 @@
-# Ashu's Wardrobe
+# Digital Wardrobe
 
 A static site: no build step, no server. Open `index.html` to use it locally.
 
@@ -9,7 +9,7 @@ A static site: no build step, no server. Open `index.html` to use it locally.
 
        git init -b main
        git add .
-       git commit -m "Ashu's Wardrobe"
+       git commit -m "Digital Wardrobe"
        git remote add origin https://github.com/YOUR-NAME/wardrobe.git
        git push -u origin main
 
